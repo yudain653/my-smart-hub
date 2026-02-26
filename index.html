@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Premium Smart Hub</title>
+    <style>
+      :root {
+        --bg: #f5f5f7;
+        --text: #1d1d1f;
+        --accent: #0071e3;
+        --card: rgba(255, 255, 255, 0.8);
+      }
+      [data-theme="dark"] {
+        --bg: #000000;
+        --text: #f5f5f7;
+        --accent: #0a84ff;
+        --card: rgba(28, 28, 30, 0.8);
+      }
+
+      body {
+        background-color: var(--bg);
+        color: var(--text);
+        margin: 0;
+        font-family: -apple-system, system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        transition: 0.5s;
+      }
+
+      .theme-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        border: 1px solid var(--text);
+        background: none;
+        color: var(--text);
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .page {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        width: 90%;
+        max-width: 500px;
+        padding: 40px;
+        border-radius: 30px;
+        background: var(--card);
+        backdrop-filter: blur(20px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      }
+      .active {
+        display: flex;
+        animation: fadeIn 0.5s;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Clock & Weather */
+      #clock {
+        font-size: 5rem;
+        font-weight: 700;
+        margin: 10px 0;
+        letter-spacing: -2px;
+      }
+      #city {
+        font-size: 1.5rem;
+        font-weight: 500;
+        color: var(--accent);
+      }
+
+      /* Smart Timer UI */
+      .timer-display {
+        font-size: 5rem;
+        font-weight: 800;
+        color: var(--accent);
+        margin-bottom: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .timer-input-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 25px;
+        width: 100%;
+      }
+      .timer-input-group input {
+        flex: 1;
+        height: 55px;
+        font-size: 1.2rem;
+        text-align: center;
+        border: none;
+        border-radius: 15px;
+        background: var(--bg);
+        color: var(--text);
+        font-weight: bold;
+      }
+      .btn-check {
+        padding: 0 20px;
+        border-radius: 15px;
+        border: none;
+        background: var(--accent);
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      /* Buttons */
+      .btn-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        width: 100%;
+      }
+      .btn-main {
+        padding: 15px;
+        border: none;
+        border-radius: 15px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .btn-start {
+        background: #34c759;
+        color: white;
+      }
+      .btn-reset {
+        background: #ff3b30;
+        color: white;
+      }
+      .btn-stop {
+        background: #ff9500;
+        color: white;
+      }
+
+      /* Nav */
+      .nav {
+        position: fixed;
+        bottom: 30px;
+        display: flex;
+        gap: 10px;
+        background: var(--card);
+        padding: 10px;
+        border-radius: 25px;
+        backdrop-filter: blur(10px);
+      }
+      .nav-btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 15px;
+        background: none;
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 500;
+        opacity: 0.5;
+      }
+      .nav-btn.active-btn {
+        opacity: 1;
+        background: var(--accent);
+        color: white;
+      }
+    </style>
+  </head>
+  <body data-theme="dark">
+    <button class="theme-btn" onclick="toggleTheme()">LIGHT MODE</button>
+
+    <div id="clock-page" class="page active">
+      <div id="date">LOADING...</div>
+      <div id="clock">00:00:00</div>
+    </div>
+
+    <div id="weather-page" class="page">
+      <div id="city">Finding you...</div>
+      <div id="temp" style="font-size: 4rem; font-weight: bold">--°</div>
+      <div id="desc">Accessing GPS</div>
+    </div>
+
+    <div id="timer-page" class="page">
+      <div id="timer-display" class="timer-display">00:00:00</div>
+      <div class="timer-input-group">
+        <input
+          type="number"
+          id="t-raw"
+          placeholder="Enter minutes (e.g. 100)"
+        />
+        <button class="btn-check" onclick="convertAndSet()">CHECK</button>
+      </div>
+      <div class="btn-grid">
+        <button class="btn-main btn-start" onclick="startTimer()">START</button>
+        <button class="btn-main btn-stop" onclick="stopTimer()">STOP</button>
+        <button
+          class="btn-main btn-reset"
+          style="grid-column: span 2"
+          onclick="resetTimer()"
+        >
+          RESET
+        </button>
+      </div>
+    </div>
+
+    <div id="stopwatch-page" class="page">
+      <div id="sw-display" class="timer-display">00:00.00</div>
+      <div class="btn-grid">
+        <button class="btn-main btn-start" onclick="startSw()">START</button>
+        <button class="btn-main btn-stop" onclick="stopSw()">STOP</button>
+        <button
+          class="btn-main btn-reset"
+          style="grid-column: span 2"
+          onclick="resetSw()"
+        >
+          RESET
+        </button>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button id="btn-clock" class="nav-btn active-btn" onclick="show('clock')">
+        Clock
+      </button>
+      <button id="btn-weather" class="nav-btn" onclick="show('weather')">
+        Weather
+      </button>
+      <button id="btn-timer" class="nav-btn" onclick="show('timer')">
+        Timer
+      </button>
+      <button id="btn-stopwatch" class="nav-btn" onclick="show('stopwatch')">
+        Stopwatch
+      </button>
+    </div>
+
+    <script>
+      // --- Theme ---
+      function toggleTheme() {
+        const b = document.body;
+        const isDark = b.getAttribute("data-theme") === "dark";
+        b.setAttribute("data-theme", isDark ? "light" : "dark");
+        document.querySelector(".theme-btn").innerText = isDark
+          ? "DARK MODE"
+          : "LIGHT MODE";
+      }
+
+      // --- Clock ---
+      function tick() {
+        const now = new Date();
+        document.getElementById("date").innerText = now
+          .toLocaleDateString("en-US", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })
+          .toUpperCase();
+        document.getElementById("clock").innerText = now.toLocaleTimeString(
+          "en-US",
+          { hour12: false },
+        );
+      }
+      setInterval(tick, 1000);
+      tick();
+
+      // --- Weather ---
+      function loadWeather() {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (p) => {
+              document.getElementById("city").innerText = "Location Found";
+              document.getElementById("temp").innerText = "28°";
+              document.getElementById("desc").innerText =
+                `Lat: ${p.coords.latitude.toFixed(2)}, Lon: ${p.coords.longitude.toFixed(2)}`;
+            },
+            () => {
+              document.getElementById("city").innerText = "GPS Error";
+            },
+          );
+        }
+      }
+
+      // --- Smart Timer (Updated!) ---
+      let tInt;
+      let tLeftSeconds = 0;
+
+      function updTDisplay() {
+        const h = Math.floor(tLeftSeconds / 3600);
+        const m = Math.floor((tLeftSeconds % 3600) / 60);
+        const s = tLeftSeconds % 60;
+        document.getElementById("timer-display").innerText =
+          `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function convertAndSet() {
+        stopTimer();
+        const inputVal = parseInt(document.getElementById("t-raw").value);
+        if (isNaN(inputVal) || inputVal <= 0) {
+          alert("Enter a valid number of minutes!");
+          return;
+        }
+        // 100 입력 시 1시간 40분 (100분)으로 변환
+        tLeftSeconds = inputVal * 60;
+        updTDisplay();
+        document.getElementById("t-raw").value = "";
+      }
+
+      function startTimer() {
+        if (tInt || tLeftSeconds <= 0) return;
+        tInt = setInterval(() => {
+          if (tLeftSeconds > 0) {
+            tLeftSeconds--;
+            updTDisplay();
+          } else {
+            stopTimer();
+            alert("Done!");
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        clearInterval(tInt);
+        tInt = null;
+      }
+      function resetTimer() {
+        stopTimer();
+        tLeftSeconds = 0;
+        updTDisplay();
+      }
+
+      // --- Stopwatch ---
+      let swInt;
+      let swMs = 0;
+      function startSw() {
+        if (swInt) return;
+        swInt = setInterval(() => {
+          swMs += 10;
+          let m = Math.floor(swMs / 60000);
+          let s = Math.floor((swMs % 60000) / 1000);
+          let ms = Math.floor((swMs % 1000) / 10);
+          document.getElementById("sw-display").innerText =
+            `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
+        }, 10);
+      }
+      function stopSw() {
+        clearInterval(swInt);
+        swInt = null;
+      }
+      function resetSw() {
+        stopSw();
+        swMs = 0;
+        document.getElementById("sw-display").innerText = "00:00.00";
+      }
+
+      // --- Navigation ---
+      function show(p) {
+        document
+          .querySelectorAll(".page")
+          .forEach((el) => el.classList.remove("active"));
+        document
+          .querySelectorAll(".nav-btn")
+          .forEach((el) => el.classList.remove("active-btn"));
+        document.getElementById(`${p}-page`).classList.add("active");
+        document.getElementById(`btn-${p}`).classList.add("active-btn");
+        if (p === "weather") loadWeather();
+      }
+    </script>
+  </body>
+</html>
